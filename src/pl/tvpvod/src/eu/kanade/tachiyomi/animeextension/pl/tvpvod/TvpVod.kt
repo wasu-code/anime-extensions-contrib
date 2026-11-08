@@ -65,23 +65,11 @@ abstract class TvpVod : AnimeHttpSource() {
         client.get("$apiBase/vods/${anime.url}/detail?lang=PL&platform=BROWSER")
             .parseAs<SeasonDetails>()
             .toSAnime(anime.url.substringBefore("/seasons"))
-//            .also { it.title = "${anime.title}: ${it.title}" }
     } else {
         client.get("$apiBase/vods/${anime.url}?lang=PL&platform=BROWSER").parseAs<VodDetails>().toSAnime()
     }
 
-    override fun animeDetailsRequest(anime: SAnime): Request = if ("seasons" in anime.url) {
-        GET("$apiBase/vods/${anime.url}/detail?lang=PL&platform=BROWSER")
-    } else {
-        GET("$apiBase/vods/${anime.url}?lang=PL&platform=BROWSER")
-    }
-
-    override fun animeDetailsParse(response: Response): SAnime {
-        val details = response.parseAs<VodDetails>()
-        return details.toSAnime()
-    }
-
-    override fun getAnimeUrl(anime: SAnime): String = anime.url
+    override fun animeDetailsParse(response: Response): SAnime = throw UnsupportedOperationException("Not used")
 
     override suspend fun getSeasonList(anime: SAnime): List<SAnime> {
         val seasons = client.get("$apiBase/vods/${anime.url}/seasons?lang=PL&platform=BROWSER").parseAs<SeasonsResponse>() // or as VodResponse
@@ -116,8 +104,6 @@ abstract class TvpVod : AnimeHttpSource() {
 
     override fun episodeListParse(response: Response): List<SEpisode> = throw UnsupportedOperationException("Not Used")
     override fun seasonListParse(response: Response): List<SAnime> = throw UnsupportedOperationException("Not Used")
-
-    override fun getEpisodeUrl(episode: SEpisode): String = episode.url
 
     override suspend fun getHosterList(episode: SEpisode): List<Hoster> {
         val id = episode.url
