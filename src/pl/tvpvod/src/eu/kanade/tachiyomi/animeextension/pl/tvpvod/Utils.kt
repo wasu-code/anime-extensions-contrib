@@ -8,11 +8,11 @@ private val PARAGRAPH_REGEX = Regex("<p>(.*?)</p>", RegexOption.IGNORE_CASE)
 private val BR_REGEX = Regex("<br\\s*/?>", RegexOption.IGNORE_CASE)
 private val TAG_REGEX = Regex("<.*?>")
 
-fun htmlToMarkdown(html: String?): String {
-    if (html == null) return ""
+fun htmlToMarkdown(html: String?): String? {
+    if (html == null) return null
     var md = html
 
-    md = HEADING_REGEX.replace(md) { "\n#".repeat(it.groupValues[1].toInt()) + " " + it.groupValues[2] + "\n" }
+    md = HEADING_REGEX.replace(md) { "\n" + "#".repeat(it.groupValues[1].toInt()) + " " + it.groupValues[2] + "\n" }
     md = BOLD_REGEX.replace(md) { "**${it.groupValues[2]}**" }
     md = ITALIC_REGEX.replace(md) { "*${it.groupValues[2]}*" }
     md = LINK_REGEX.replace(md) { "[${it.groupValues[2]}](${it.groupValues[1]})" }

@@ -7,7 +7,7 @@ plugins {
 yuzono {
     name = "TVP VOD"
     versionCode = 1
-    contentWarning = ContentWarning.SAFE
+    contentWarning = ContentWarning.MIXED
     libVersion = "16"
 
     source {
