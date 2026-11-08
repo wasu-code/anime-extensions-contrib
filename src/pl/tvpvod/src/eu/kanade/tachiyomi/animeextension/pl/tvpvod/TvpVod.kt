@@ -1,29 +1,36 @@
 package eu.kanade.tachiyomi.animeextension.pl.tvpvod
 
+import aniyomi.lib.playlistutils.PlaylistUtils
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import eu.kanade.tachiyomi.animesource.model.AnimesPage
+import eu.kanade.tachiyomi.animesource.model.Hoster
+import eu.kanade.tachiyomi.animesource.model.Hoster.Companion.toHosterList
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.SEpisode
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
-import eu.kanade.tachiyomi.lib.playlistutils.PlaylistUtils
 import eu.kanade.tachiyomi.network.GET
-import eu.kanade.tachiyomi.util.parseAs
+import keiyoushi.annotation.Source
+import keiyoushi.utils.parseAs
+import keiyoushi.utils.tryParse
 import kotlinx.serialization.json.Json
 import okhttp3.Request
 import okhttp3.Response
 import uy.kohesive.injekt.injectLazy
 import java.text.SimpleDateFormat
+import java.util.Locale
 import kotlin.getValue
 
-@Suppress("unused")
-class TvpVod : AnimeHttpSource() {
-    override val name = "TVP VOD"
-    override val baseUrl = "https://vod.tvp.pl"
-    override val lang = "pl"
+@Source
+abstract class TvpVod : AnimeHttpSource() {
     override val supportsLatest = false
 
     private val json: Json by injectLazy()
+
+    val formatter = SimpleDateFormat(
+        "yyyy-MM-dd'T'HH:mm:ssXXX",
+        Locale.ROOT,
+    )
 
     override fun popularAnimeRequest(page: Int): Request = GET("$baseUrl/api/products/sections/main?elementsLimit=30&lang=PL&platform=BROWSER&firstResult=3")
 
@@ -34,7 +41,8 @@ class TvpVod : AnimeHttpSource() {
             .flatMap { it.elements } // get all their elements
             .map { it.item } // get all VodItems
             .filter { it.type in listOf(Type.SERIAL, Type.VOD) } // filter only supported types
-            .map { // convert to SAnime
+            .map {
+                // convert to SAnime
                 SAnime.create().apply {
                     url = it.webUrl
                     title = it.title
@@ -150,7 +158,7 @@ class TvpVod : AnimeHttpSource() {
                 url = it.webUrl
                 name = (if (seasons.size > 1) "S${it.season.number} " else "") + it.title
                 episode_number = it.number?.toFloat() ?: 0f
-                date_upload = SimpleDateFormat("yyyy-MM-dd").parse(it.since ?: "")?.time ?: 0L
+                date_upload = formatter.tryParse(it.since)
                 scanlator = when {
                     it.loginRequired -> "🔒"
                     it.payable -> "Emitowane do ${it.payableTill} | 💰 ${it.paymentSchedules?.first()?.prices?.entries?.map { it.key + " " + it.value } }"
@@ -162,10 +170,11 @@ class TvpVod : AnimeHttpSource() {
     }
 
     override fun episodeListParse(response: Response): List<SEpisode> = throw UnsupportedOperationException("Not Used")
+    override fun seasonListParse(response: Response): List<SAnime> = throw UnsupportedOperationException("Not Used") // TODO
 
     override fun getEpisodeUrl(episode: SEpisode): String = episode.url
 
-    override suspend fun getVideoList(episode: SEpisode): List<Video> {
+    override suspend fun getHosterList(episode: SEpisode): List<Hoster> {
         val id = episode.url.substringAfterLast(",")
         val request = GET("$baseUrl/api/products/$id/videos/playlist?videoType=MOVIE&lang=PL&platform=BROWSER")
         val response = network.client.newCall(request).execute()
@@ -189,11 +198,13 @@ class TvpVod : AnimeHttpSource() {
                 masterHeaders = headers,
                 videoHeaders = headers,
                 videoNameGen = { "${it}p HLS" },
-            ) + Video(dash?.src ?: "", "default DASH", dash?.src ?: "")
-            ).reversed()
+            ) + Video(videoUrl = dash?.src ?: "", videoTitle = "default DASH")
+            ).reversed().toHosterList()
     }
 
-    override fun videoListParse(response: Response): List<Video> = throw UnsupportedOperationException("Not Used")
+    override fun hosterListParse(response: Response): List<Hoster> {
+        TODO("Not yet implemented")
+    }
 
     override fun latestUpdatesParse(response: Response): AnimesPage {
         TODO("Not yet implemented")
