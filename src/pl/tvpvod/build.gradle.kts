@@ -8,7 +8,7 @@ yuzono {
     name = "TVP VOD"
     versionCode = 1
     contentWarning = ContentWarning.SAFE
-    libVersion = "14"
+    libVersion = "16"
 
     source {
         lang = "pl"

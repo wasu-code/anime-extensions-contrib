@@ -1,5 +1,9 @@
 package eu.kanade.tachiyomi.animeextension.pl.tvpvod
 
+import eu.kanade.tachiyomi.animesource.model.FetchType
+import eu.kanade.tachiyomi.animesource.model.SAnime
+import eu.kanade.tachiyomi.animesource.model.SEpisode
+import keiyoushi.utils.tryParse
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -15,12 +19,12 @@ enum class Type {
 }
 
 @Serializable
-internal data class SearchResponse(
+internal class SearchResponse(
     val items: List<VodItem>,
 )
 
 @Serializable
-data class VodItem(
+class VodItem(
     val id: Int,
 //    val externalUid: String,
     val title: String,
@@ -47,16 +51,41 @@ data class VodItem(
 //    val showRecommendations: Boolean,
 //    val websiteId: String,
     val slug: String,
-)
+) {
+    fun toSAnime() = SAnime.create().apply {
+        url = when (type) {
+            Type.VOD -> "$id"
+            Type.SERIAL -> "serials/$id"
+            else -> throw Exception("Unsupported type")
+        }
+        title = this@VodItem.title
+        thumbnail_url = (
+            images.vertical?.firstOrNull()?.url
+                ?: images.horizontal?.firstOrNull()?.url
+            )
+            ?.let { "https:$it" }
+        description = lead
+        genre = this@VodItem.genres?.joinToString { it.name }
+        status = when (type) {
+            Type.SERIAL -> SAnime.UNKNOWN
+            Type.VOD -> SAnime.COMPLETED
+        }
+        fetch_type = when (type) {
+            Type.SERIAL -> FetchType.Seasons
+            Type.VOD -> FetchType.Episodes
+        }
+        background_url = images.horizontal?.firstOrNull()?.url
+    }
+}
 
 @Serializable
-data class Images(
+class Images(
     @SerialName("16x9") val horizontal: List<ImageData>?,
     @SerialName("3x4") val vertical: List<ImageData>?,
 )
 
 @Serializable
-data class ImageData(
+class ImageData(
     val url: String,
 //    val source: String,
 //    val templateUrl: String
@@ -64,7 +93,7 @@ data class ImageData(
 )
 
 @Serializable
-data class Category(
+class Category(
 //    val id: Int,
 //    val externalUid: String? = null,
     val name: String,
@@ -78,19 +107,19 @@ data class Category(
 )
 
 @Serializable
-data class Genre(
+class Genre(
 //    val id: Int,
     val key: String,
     val name: String,
 )
 
 @Serializable
-data class Platform(
+class Platform(
     val name: String,
 )
 
 @Serializable
-data class DisplaySchedule(
+class DisplaySchedule(
     val since: String,
     val till: String,
     val type: String,
@@ -98,7 +127,7 @@ data class DisplaySchedule(
 )
 
 @Serializable
-data class VodDetails(
+class VodDetails(
     @SerialName("type_") val typeUnderscored: String,
     val id: Int,
     val externalUid: String,
@@ -139,17 +168,45 @@ data class VodDetails(
 //    val showEpisodeNumber: Boolean,
 //    val sortType: String,
     val slug: String,
-)
+) {
+    fun toSAnime() = SAnime.create().apply {
+        url = when (type) {
+            Type.VOD -> "$id"
+            Type.SERIAL -> "serials/$id"
+            else -> throw Exception("Unsupported type")
+        }
+        title = this@VodDetails.title
+        genre = this@VodDetails.genres.joinToString { it.name }
+        description = listOfNotNull(
+            lead.ifBlank { null },
+            htmlToMarkdown(description),
+        ).joinToString("\n\n---\n\n")
+        thumbnail_url = (
+            images.vertical?.firstOrNull()?.url
+                ?: images.horizontal?.firstOrNull()?.url
+            )
+            ?.let { "https:$it" }
+        status = when (type) {
+            Type.SERIAL -> SAnime.UNKNOWN
+            Type.VOD -> SAnime.COMPLETED
+        }
+        fetch_type = when (type) {
+            Type.SERIAL -> FetchType.Seasons
+            Type.VOD -> FetchType.Episodes
+        }
+        background_url = images.horizontal?.firstOrNull()?.url
+    }
+}
 
 @Serializable
-data class Provider(
+class Provider(
     val id: Int,
     val key: String,
     val name: String,
 )
 
 @Serializable
-data class Country(
+class Country(
     val id: Int,
     val key: String,
     val name: String,
@@ -160,7 +217,7 @@ data class Country(
 typealias EpisodesResponse = List<EpisodeItem>
 
 @Serializable
-data class EpisodeItem(
+class EpisodeItem(
     val id: Int,
     val externalUid: String? = null,
     val number: Int? = null,
@@ -192,14 +249,27 @@ data class EpisodeItem(
     val slug: String,
     val loginRequired: Boolean,
     val season: SeasonItem,
-)
+) {
+    fun toSEpisode() = SEpisode.create().apply {
+        url = id.toString()
+        name = title
+        episode_number = number?.toFloat() ?: 0f
+        date_upload = formatter.tryParse(since)
+        scanlator = when {
+            loginRequired -> "🔒"
+            payable -> "Emitowane do $payableTill | 💰 ${paymentSchedules?.first()?.prices?.entries?.map { it.key + " " + it.value } }"
+            else -> "Emitowane do $till | \uD83C\uDD93"
+        }
+        // TODO preview_url
+    }
+}
 
 //
 
 typealias SeasonsResponse = List<SeasonItem>
 
 @Serializable
-data class SeasonItem(
+class SeasonItem(
     val id: Int,
     val externalUid: String? = null,
     val title: String,
@@ -208,10 +278,41 @@ data class SeasonItem(
     val paymentSchedules: List<PaymentSchedule> = emptyList(),
     val number: Int,
     val display: String? = null,
-)
+) {
+    fun toSAnime(animeId: String) = SAnime.create().apply {
+        url = "$animeId/seasons/$id"
+        title = this@SeasonItem.title
+        fetch_type = FetchType.Episodes
+        season_number = number.toDouble()
+    }
+}
 
 @Serializable
-data class PaymentSchedule(
+class SeasonDetails(
+    val id: Int,
+    val externalUid: String? = null,
+    val title: String,
+    val type: String,
+    val images: Images,
+    val payable: Boolean = false,
+    val paymentSchedules: List<PaymentSchedule> = emptyList(),
+    val number: Int,
+) {
+    fun toSAnime(animeId: String) = SAnime.create().apply {
+        url = "$animeId/seasons/$id"
+        title = this@SeasonDetails.title
+        fetch_type = FetchType.Episodes
+        season_number = number.toDouble()
+        thumbnail_url = (
+            images.vertical?.firstOrNull()?.url
+                ?: images.horizontal?.firstOrNull()?.url
+            )
+            ?.let { "https:$it" }
+    }
+}
+
+@Serializable
+class PaymentSchedule(
     val since: String? = null,
     val till: String? = null,
     val type: String? = null,
@@ -221,25 +322,25 @@ data class PaymentSchedule(
 //
 
 @Serializable
-data class VideoSourcesResponse(
+class VideoSourcesResponse(
     val sources: VideoSources,
     val stripe: Stripe? = null,
     val externalVideo: ExternalVideo? = null,
 )
 
 @Serializable
-data class VideoSources(
+class VideoSources(
     @SerialName("DASH") val dash: List<VideoSource>? = null,
     @SerialName("HLS") val hls: List<VideoSource>? = null,
 )
 
 @Serializable
-data class VideoSource(
+class VideoSource(
     val src: String,
 )
 
 @Serializable
-data class Stripe(
+class Stripe(
     val id: Int,
     val url: String,
     val interval: Int,
@@ -249,23 +350,23 @@ data class Stripe(
 )
 
 @Serializable
-data class ExternalVideo(
+class ExternalVideo(
     val externalUid: String,
 )
 
 @Serializable
-data class ErrorResponse(val code: String?)
+class ErrorResponse(val code: String?)
 
 typealias HomepageResponse = List<Section>
 
 @Serializable
-data class Section(
+class Section(
     val id: Int,
     val title: String,
     val elements: List<Element>,
 )
 
 @Serializable
-data class Element(
+class Element(
     val item: VodItem,
 )
