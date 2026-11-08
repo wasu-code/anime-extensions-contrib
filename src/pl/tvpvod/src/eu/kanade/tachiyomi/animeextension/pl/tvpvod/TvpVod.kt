@@ -77,13 +77,11 @@ abstract class TvpVod : AnimeHttpSource() {
     }
 
     override suspend fun getEpisodeList(anime: SAnime): List<SEpisode> {
-        val id = anime.url
-
         // todo inslude ttrailer
         // $apiBase/1789686/videos/playlist?&videoType=TRAILER&lang=PL&platform=BROWSER
 
         // Movies
-        if (anime.status == SAnime.COMPLETED) {
+        if ("seasons" !in anime.url) {
             // TODO movie metadata
             // $apiBase/vods/273997?lang=PL&platform=BROWSER
             return listOf(
@@ -95,7 +93,7 @@ abstract class TvpVod : AnimeHttpSource() {
         }
 
         // Series
-        val episodes = client.get("$apiBase/vods/$id/episodes?lang=PL&platform=BROWSER").parseAs<EpisodesResponse>()
+        val episodes = client.get("$apiBase/vods/${anime.url}/episodes?lang=PL&platform=BROWSER").parseAs<EpisodesResponse>()
 
         return episodes.map { it.toSEpisode() }
             .reversed() // sort based on default order (useful when all dates are the same)
@@ -106,8 +104,7 @@ abstract class TvpVod : AnimeHttpSource() {
     override fun seasonListParse(response: Response): List<SAnime> = throw UnsupportedOperationException("Not Used")
 
     override suspend fun getHosterList(episode: SEpisode): List<Hoster> {
-        val id = episode.url
-        val response = client.get("$apiBase/$id/videos/playlist?videoType=MOVIE&lang=PL&platform=BROWSER")
+        val response = client.get("$apiBase/${episode.url}/videos/playlist?videoType=MOVIE&lang=PL&platform=BROWSER")
 
         // When response status is not OK
         if (response.code / 100 != 2) {
