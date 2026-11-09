@@ -278,8 +278,16 @@ class SeasonItem(
     val number: Int,
     val display: String? = null,
 ) {
-    fun toSAnime(animeId: String) = SAnime.create().apply {
-        url = "$animeId/seasons/$id"
+    /**
+     * Converts this season item into an [SAnime].
+     * @param idPath URL fragment identifying the entry and its type.
+     * Expected formats:
+     * - `$id`
+     * - `serials/$id`
+     * - `serials/$id/seasons/$seasonId`
+     */
+    fun toSAnime(idPath: String) = SAnime.create().apply {
+        url = if ("/seasons/" in idPath) idPath else "$idPath/seasons/$id"
         title = this@SeasonItem.title
         fetch_type = FetchType.Episodes
         season_number = number.toDouble()
@@ -297,8 +305,16 @@ class SeasonDetails(
     val paymentSchedules: List<PaymentSchedule> = emptyList(),
     val number: Int,
 ) {
-    fun toSAnime(animeId: String) = SAnime.create().apply {
-        url = "$animeId/seasons/$id"
+    /**
+     * Converts this season item into an [SAnime].
+     * @param idPath URL fragment identifying the entry and its type.
+     * Expected formats:
+     * - `$id`
+     * - `serials/$id`
+     * - `serials/$id/seasons/$seasonId`
+     */
+    fun toSAnime(idPath: String) = SAnime.create().apply {
+        url = if ("/seasons/" in idPath) idPath else "$idPath/seasons/$id"
         title = this@SeasonDetails.title
         fetch_type = FetchType.Episodes
         season_number = number.toDouble()

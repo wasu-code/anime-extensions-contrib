@@ -22,6 +22,7 @@ abstract class TvpVod : AnimeHttpSource() {
     override val supportsLatest = false
     private val apiBase = "$baseUrl/api/products"
     private val playlistUtils by lazy { PlaylistUtils(client, headers) }
+    private val firstDigitSequenceRegex = Regex("""\d+""")
 
     override fun popularAnimeRequest(page: Int): Request = GET("$apiBase/sections/main?elementsLimit=30&lang=PL&platform=BROWSER&firstResult=3", headers)
 
@@ -64,9 +65,17 @@ abstract class TvpVod : AnimeHttpSource() {
     override suspend fun getAnimeDetails(anime: SAnime): SAnime = if ("seasons" in anime.url) {
         client.get("$apiBase/vods/${anime.url}/detail?lang=PL&platform=BROWSER")
             .parseAs<SeasonDetails>()
-            .toSAnime(anime.url.substringBefore("/seasons"))
+            .toSAnime(anime.url)
     } else {
         client.get("$apiBase/vods/${anime.url}?lang=PL&platform=BROWSER").parseAs<VodDetails>().toSAnime()
+    }
+
+    override fun getAnimeUrl(anime: SAnime): String {
+        // Dummy values in use.
+        // As long as ID is correct, website should redirect to address with proper slugs automatically.
+        // That eliminates the need for network fetch or storing whole slug.
+        val id = firstDigitSequenceRegex.find(anime.url)?.value
+        return "$baseUrl/v,1/v,$id"
     }
 
     override suspend fun getSeasonList(anime: SAnime): List<SAnime> {
