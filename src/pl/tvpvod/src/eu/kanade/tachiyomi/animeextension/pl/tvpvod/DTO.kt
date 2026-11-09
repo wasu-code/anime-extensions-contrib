@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.animeextension.pl.tvpvod
 import eu.kanade.tachiyomi.animesource.model.FetchType
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.SEpisode
+import eu.kanade.tachiyomi.animesource.model.Track
 import keiyoushi.utils.tryParse
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -148,7 +149,7 @@ class VodDetails(
     val images: Images,
     val mainCategory: Category,
     val genres: List<Genre>,
-    val tags: List<String>,
+//    val tags: List<>,
     val platforms: List<Platform>,
     val displaySchedules: List<DisplaySchedule>,
     val webUrl: String,
@@ -336,9 +337,22 @@ class PaymentSchedule(
 @Serializable
 class VideoSourcesResponse(
     val sources: VideoSources,
+    val subtitles: List<Subtitles>? = null,
     val stripe: Stripe? = null,
     val externalVideo: ExternalVideo? = null,
 )
+
+@Serializable
+class Subtitles(
+    val url: String,
+    val language: String,
+    val isoCode: String,
+) {
+    fun toTrack() = Track(
+        url = this@Subtitles.url,
+        lang = language,
+    )
+}
 
 @Serializable
 class VideoSources(

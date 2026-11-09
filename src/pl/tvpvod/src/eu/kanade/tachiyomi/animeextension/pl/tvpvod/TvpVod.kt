@@ -85,7 +85,7 @@ abstract class TvpVod : AnimeHttpSource() {
 
     override suspend fun getEpisodeList(anime: SAnime): List<SEpisode> {
         // todo inslude ttrailer
-        // $apiBase/1789686/videos/playlist?&videoType=TRAILER&lang=PL&platform=BROWSER
+        // $apiBase/1789686/videos/playlist?&videoType=TRAILER&lang=PL&platform=BROWSER usually mp4
 
         // Movies
         if ("seasons" !in anime.url) {
@@ -109,18 +109,26 @@ abstract class TvpVod : AnimeHttpSource() {
     override suspend fun getHosterList(episode: SEpisode): List<Hoster> {
         val response = client.get("$apiBase/${episode.url}/videos/playlist?videoType=MOVIE&lang=PL&platform=BROWSER")
 
-        val sources = response.parseAs<VideoSourcesResponse>().sources
-        val hls = sources.hls?.first()
-        val dash = sources.dash?.first()
+        val vsr = response.parseAs<VideoSourcesResponse>()
+        val sources = vsr.sources
+        val hlsSrc = sources.hls?.first()?.src ?: ""
+        val dashSrc = sources.dash?.first()?.src ?: ""
+        val subtitles = vsr.subtitles?.map { it.toTrack() } ?: emptyList()
 
         return (
             playlistUtils.extractFromHls(
-                playlistUrl = hls?.src ?: "",
+                playlistUrl = hlsSrc,
                 masterHeaders = headers,
                 videoHeaders = headers,
                 videoNameGen = { "${it}p HLS" },
-            ) + Video(videoUrl = dash?.src ?: "", videoTitle = "default DASH", preferred = true)
-            ).reversed().toHosterList()
+                subtitleList = subtitles,
+            ) + Video(
+                videoUrl = dashSrc,
+                videoTitle = "default DASH",
+                preferred = true,
+                subtitleTracks = subtitles, //TODO convert TTML to srt
+            )
+            ).toHosterList()
     }
 
     override fun animeDetailsParse(response: Response): SAnime = throw UnsupportedOperationException("Not used")
