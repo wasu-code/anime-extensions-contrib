@@ -20,7 +20,10 @@ private fun List<ImageData>?.firstUrl(): String? = this?.firstOrNull()?.url?.let
 }
 
 enum class Type {
+    /** Standalone movies */
     VOD,
+
+    /** Series */
     SERIAL,
 
     /** Includes both VOD and SERIAL. used in search */
@@ -35,6 +38,7 @@ class SearchResponse(
     val items: List<VodItem>,
 )
 
+/** Representation of an entry used in listings */
 @Serializable
 class VodItem(
     val id: Int,
@@ -44,25 +48,25 @@ class VodItem(
 //    val rating: Int,
     val type: Type,
 //    val uhd: Boolean,
-    val since: String?,
-    val till: String?,
+//    val since: String?,
+//    val till: String?,
     val images: Images,
-    val mainCategory: Category?,
+//    val mainCategory: Category?,
     val categories: List<Category>? = emptyList(),
     val genres: List<Genre>? = emptyList(),
 //    val tags: List<String>,
 //    val platforms: List<Platform>,
 //    val displaySchedules: List<DisplaySchedule>,
-    val webUrl: String,
+//    val webUrl: String,
 //    val showPlayerRecommendations: Boolean,
 //    val hidden: Boolean,
-    val payable: Boolean?,
-    val year: Int?,
-    val originalTitle: String?,
-    val hd: Boolean?,
+//    val payable: Boolean?,
+//    val year: Int?,
+//    val originalTitle: String?,
+//    val hd: Boolean?,
 //    val showRecommendations: Boolean,
 //    val websiteId: String,
-    val slug: String,
+//    val slug: String,
 ) {
     fun toSAnime() = SAnime.create().apply {
         val isSerial = type == Type.SERIAL
@@ -82,98 +86,47 @@ class VodItem(
 }
 
 @Serializable
-class Images(
-    @SerialName("16x9") val horizontal: List<ImageData>?,
-    @SerialName("3x4") val vertical: List<ImageData>?,
-) {
-    val cover: String? get() = vertical.firstUrl() ?: horizontal.firstUrl()
-    val background: String? get() = horizontal.firstUrl()
-}
-
-@Serializable
-class ImageData(
-    val url: String,
-//    val source: String,
-//    val templateUrl: String
-//    val alt: String? = null // alternative text
-)
-
-@Serializable
-class Category(
-//    val id: Int,
-//    val externalUid: String? = null,
-    val name: String,
-//    val seoNameSingular: String? = null,
-    val key: String? = null,
-//    val rank: Int? = null,
-//    val slug: String? = null,
-    val active: Boolean? = null,
-    val type: String,
-//    val hideAdvertisementPopup: Boolean? = null
-)
-
-@Serializable
-class Genre(
-//    val id: Int,
-    val key: String,
-    val name: String,
-)
-
-@Serializable
-class Platform(
-    val name: String,
-)
-
-@Serializable
-class DisplaySchedule(
-    val since: String,
-    val till: String,
-    val type: String,
-    val platforms: List<Platform>?,
-)
-
-@Serializable
 class VodDetails(
-    @SerialName("type_") val typeUnderscored: String,
+//    @SerialName("type_") val typeUnderscored: String,
     val id: Int,
-    val externalUid: String,
+//    val externalUid: String,
     val title: String,
     val lead: String,
     val description: String,
-    val rating: Int?,
+//    val rating: Int?,
     val type: Type,
-    val uhd: Boolean,
-    val geoipManualLock: Boolean,
+//    val uhd: Boolean,
+//    val geoipManualLock: Boolean,
     val since: String,
     val till: String,
     val images: Images,
-    val mainCategory: Category,
+//    val mainCategory: Category,
     val genres: List<Genre>,
 //    val tags: List<>,
-    val platforms: List<Platform>,
-    val displaySchedules: List<DisplaySchedule>,
-    val webUrl: String,
+//    val platforms: List<Platform>,
+//    val displaySchedules: List<DisplaySchedule>,
+//    val webUrl: String,
     val trailer: Boolean,
-    val titleImages: Images?,
+//    val titleImages: Images?,
 //    val externalLink: Map<String, Any>?, // empty object
-    val showPlayerRecommendations: Boolean,
-    val artworks: Images?,
+//    val showPlayerRecommendations: Boolean,
+//    val artworks: Images?,
     val payable: Boolean,
-    val paymentSchedules: List<PaymentSchedule>,
-    val year: Int,
-    val ratingEmbedded: Boolean,
-    val hd: Boolean,
-    val showRecommendations: Boolean,
-    val provider: Provider?,
+//    val paymentSchedules: List<PaymentSchedule>,
+//    val year: Int,
+//    val ratingEmbedded: Boolean,
+//    val hd: Boolean,
+//    val showRecommendations: Boolean,
+//    val provider: Provider?,
 //    val gallery: Map<String, Any>?, // empty object
 //    val subtitles: List<Any>,
 //    val audioTracks: List<Any>,
-    val countries: List<Country>,
-    val websiteId: String,
+//    val countries: List<Country>,
+//    val websiteId: String,
 //    val showSeasonNumber: Boolean,
 //    val showEpisodeNumber: Boolean,
 //    val sortType: String,
-    val slug: String,
+//    val slug: String,
 ) {
     fun toSAnime() = SAnime.create().apply {
         val isSerial = type == Type.SERIAL
@@ -194,90 +147,34 @@ class VodDetails(
         background_url = images.background
         initialized = true
     }
-}
 
-@Serializable
-class Provider(
-    val id: Int,
-    val key: String,
-    val name: String,
-)
-
-@Serializable
-class Country(
-    val id: Int,
-    val key: String,
-    val name: String,
-)
-
-//
-
-typealias EpisodesResponse = List<EpisodeItem>
-
-@Serializable
-class EpisodeItem(
-    val id: Int,
-    val externalUid: String? = null,
-    val number: Int? = null,
-    val title: String,
-    val lead: String? = null,
-    val rating: Int? = null,
-    val type: String,
-    val since: String? = null,
-    val till: String? = null,
-    val year: Int? = null,
-    val duration: Int? = null, // seconds
-    val hd: Boolean = false,
-    val uhd: Boolean = false,
-    val payable: Boolean = false,
-    val payableSince: String? = null,
-    val payableTill: String? = null,
-    val paymentSchedules: List<PaymentSchedule>?,
-    val hidden: Boolean = false,
-    val ratingEmbedded: Boolean? = null,
-    val showRecommendations: Boolean? = null,
-    val showPlayerRecommendations: Boolean? = null,
-    val images: Images? = null,
-    val genres: List<Genre>? = null,
-    val categories: List<Category>? = null,
-    val platforms: List<Platform>? = null,
-    val displaySchedules: List<DisplaySchedule>? = null,
-    val webUrl: String,
-    val websiteId: String? = null,
-    val slug: String,
-    val loginRequired: Boolean,
-    val season: SeasonItem,
-) {
     fun toSEpisode() = SEpisode.create().apply {
         url = id.toString()
         name = title
-        episode_number = number?.toFloat() ?: -1f
         date_upload = formatter.tryParse(since)
         scanlator = when {
-            loginRequired -> "🔒"
             else -> listOfNotNull(
-                (payableTill ?: till)?.let { "Emitowane do $it" },
-                if (payable) "💰" else "🆓",
-            ).joinToString(" | ")
+                (till).let { "Emitowane do $it" },
+                "💰".takeIf { payable },
+            ).joinToString(" • ")
         }
-        // TODO preview_url
+        preview_url = images.background
+        summary = lead
     }
 }
-
-//
 
 typealias SeasonsResponse = List<SeasonItem>
 
 @Serializable
 class SeasonItem(
     val id: Int,
-    val externalUid: String? = null,
+//    val externalUid: String? = null,
     val title: String,
-    val type: String,
-    val payable: Boolean = false,
-    val paymentSchedules: List<PaymentSchedule> = emptyList(),
+//    val type: String,
+//    val payable: Boolean = false,
+//    val paymentSchedules: List<PaymentSchedule> = emptyList(),
     val number: Int,
-    val display: String? = null,
+//    val display: String? = null,
 ) {
     /**
      * Converts this season item into an [SAnime].
@@ -298,12 +195,12 @@ class SeasonItem(
 @Serializable
 class SeasonDetails(
     val id: Int,
-    val externalUid: String? = null,
+//    val externalUid: String? = null,
     val title: String,
-    val type: String,
+//    val type: String,
     val images: Images,
-    val payable: Boolean = false,
-    val paymentSchedules: List<PaymentSchedule> = emptyList(),
+//    val payable: Boolean = false,
+//    val paymentSchedules: List<PaymentSchedule> = emptyList(),
     val number: Int,
 ) {
     /**
@@ -324,40 +221,73 @@ class SeasonDetails(
     }
 }
 
+typealias EpisodesResponse = List<EpisodeItem>
+
 @Serializable
-class PaymentSchedule(
+class EpisodeItem(
+    val id: Int,
+//    val externalUid: String? = null,
+    val number: Int? = null,
+    val title: String,
+    val lead: String? = null,
+//    val rating: Int? = null,
+//    val type: String,
     val since: String? = null,
     val till: String? = null,
-    val type: String? = null,
-    val prices: Map<String, Int>? = null,
-)
-
-//
+//    val year: Int? = null,
+//    val duration: Int? = null, // seconds
+//    val hd: Boolean = false,
+//    val uhd: Boolean = false,
+    val payable: Boolean = false,
+//    val payableSince: String? = null,
+    val payableTill: String? = null,
+//    val paymentSchedules: List<PaymentSchedule>?,
+//    val hidden: Boolean = false,
+//    val ratingEmbedded: Boolean? = null,
+//    val showRecommendations: Boolean? = null,
+//    val showPlayerRecommendations: Boolean? = null,
+    val images: Images? = null,
+//    val genres: List<Genre>? = null,
+    val categories: List<Category>? = null,
+//    val platforms: List<Platform>? = null,
+//    val displaySchedules: List<DisplaySchedule>? = null,
+//    val webUrl: String,
+//    val websiteId: String? = null,
+//    val slug: String,
+    val loginRequired: Boolean,
+//    val season: SeasonItem,
+) {
+    fun toSEpisode() = SEpisode.create().apply {
+        url = id.toString()
+        name = title
+        episode_number = number?.toFloat() ?: -1f
+        date_upload = formatter.tryParse(since)
+        scanlator = when {
+            loginRequired -> "🔒"
+            else -> listOfNotNull(
+                (payableTill ?: till)?.let { "Emitowane do $it" },
+                "💰".takeIf { payable },
+            ).joinToString(" • ")
+        }
+        preview_url = images?.background
+        summary = lead
+    }
+}
 
 @Serializable
 class VideoSourcesResponse(
     val sources: VideoSources,
     val subtitles: List<Subtitles>? = null,
-    val stripe: Stripe? = null,
-    val externalVideo: ExternalVideo? = null,
+//    val stripe: Stripe? = null,
+//    val externalVideo: ExternalVideo? = null,
 )
-
-@Serializable
-class Subtitles(
-    val url: String,
-    val language: String,
-    val isoCode: String,
-) {
-    fun toTrack() = Track(
-        url = this@Subtitles.url,
-        lang = language,
-    )
-}
 
 @Serializable
 class VideoSources(
     @SerialName("DASH") val dash: List<VideoSource>? = null,
     @SerialName("HLS") val hls: List<VideoSource>? = null,
+    /** Used for trailers */
+    @SerialName("MP4") val mp4: List<VideoSource>? = null,
 )
 
 @Serializable
@@ -366,19 +296,106 @@ class VideoSource(
 )
 
 @Serializable
-class Stripe(
-    val id: Int,
+class Subtitles(
     val url: String,
-    val interval: Int,
-    val count: Int,
-    val width: Int,
-    val height: Int,
+    val language: String,
+//    val isoCode: String,
+) {
+    fun toTrack() = Track(
+        url = this@Subtitles.url,
+        lang = language,
+    )
+}
+
+@Serializable
+class Images(
+    @SerialName("16x9") val horizontal: List<ImageData>?,
+    @SerialName("3x4") val vertical: List<ImageData>?,
+) {
+    val cover: String? get() = vertical.firstUrl() ?: horizontal.firstUrl()
+    val background: String? get() = horizontal.firstUrl()
+}
+
+@Serializable
+class ImageData(
+    val url: String,
+//    val source: String,
+//    val templateUrl: String
+//    val alt: String? = null // alternative text
+)
+
+// //
+
+@Serializable
+class Category(
+//    val id: Int,
+//    val externalUid: String? = null,
+    val name: String,
+//    val seoNameSingular: String? = null,
+//    val key: String? = null,
+//    val rank: Int? = null,
+//    val slug: String? = null,
+//    val active: Boolean? = null,
+//    val type: String,
+//    val hideAdvertisementPopup: Boolean? = null
 )
 
 @Serializable
-class ExternalVideo(
-    val externalUid: String,
+class Genre(
+//    val id: Int,
+//    val key: String,
+    val name: String,
 )
+
+// @Serializable
+// class Platform(
+//    val name: String,
+// )
+
+// @Serializable
+// class DisplaySchedule(
+//    val since: String,
+//    val till: String,
+//    val type: String,
+//    val platforms: List<Platform>?,
+// )
+
+// @Serializable
+// class Provider(
+//    val id: Int,
+//    val key: String,
+//    val name: String,
+// )
+
+// @Serializable
+// class Country(
+//    val id: Int,
+//    val key: String,
+//    val name: String,
+// )
+
+// @Serializable
+// class PaymentSchedule(
+//    val since: String? = null,
+//    val till: String? = null,
+//    val type: String? = null,
+//    val prices: Map<String, Int>? = null,
+// )
+
+// @Serializable
+// class Stripe(
+//    val id: Int,
+//    val url: String,
+//    val interval: Int,
+//    val count: Int,
+//    val width: Int,
+//    val height: Int,
+// )
+
+// @Serializable
+// class ExternalVideo(
+//    val externalUid: String,
+// )
 
 typealias HomepageResponse = List<Section>
 
