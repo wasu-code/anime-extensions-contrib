@@ -84,18 +84,17 @@ abstract class TvpVod : AnimeHttpSource() {
     }
 
     override suspend fun getEpisodeList(anime: SAnime): List<SEpisode> {
-        // todo inslude ttrailer
-        // $apiBase/1789686/videos/playlist?&videoType=TRAILER&lang=PL&platform=BROWSER usually mp4
-
         // Movies
         if ("seasons" !in anime.url) {
-            // TODO movie metadata
-            // $apiBase/vods/273997?lang=PL&platform=BROWSER
-            return listOf(
+            val details = client.get("$apiBase/vods/${anime.url}?lang=PL&platform=BROWSER").parseAs<VodDetails>()
+            return listOfNotNull(
                 SEpisode.create().apply {
-                    url = anime.url
-                    name = "Film"
-                },
+                    name = "Zwiastun"
+                    url = details.id.toString() + "T"
+                    episode_number = 0f
+                    fillermark = true
+                }.takeIf { details.trailer },
+                details.toSEpisode(),
             )
         }
 
@@ -107,28 +106,53 @@ abstract class TvpVod : AnimeHttpSource() {
     }
 
     override suspend fun getHosterList(episode: SEpisode): List<Hoster> {
-        val response = client.get("$apiBase/${episode.url}/videos/playlist?videoType=MOVIE&lang=PL&platform=BROWSER")
+        val isTrailer = episode.fillermark
+        val videType = if (isTrailer) "TRAILER" else "MOVIE"
+        val response = client.get("$apiBase/${episode.url.removeSuffix("T")}/videos/playlist?videoType=$videType&lang=PL&platform=BROWSER")
 
         val vsr = response.parseAs<VideoSourcesResponse>()
         val sources = vsr.sources
-        val hlsSrc = sources.hls?.first()?.src ?: ""
-        val dashSrc = sources.dash?.first()?.src ?: ""
-        val subtitles = vsr.subtitles?.map { it.toTrack() } ?: emptyList()
+        val subtitles = vsr.subtitles?.map { it.toTrack() }.orEmpty()
 
-        return (
-            playlistUtils.extractFromHls(
-                playlistUrl = hlsSrc,
-                masterHeaders = headers,
-                videoHeaders = headers,
-                videoNameGen = { "${it}p HLS" },
-                subtitleList = subtitles,
-            ) + Video(
-                videoUrl = dashSrc,
-                videoTitle = "default DASH",
-                preferred = true,
-                subtitleTracks = subtitles, //TODO convert TTML to srt
-            )
-            ).toHosterList()
+        val videos = buildList {
+            // HLS
+            sources.hls.orEmpty().forEach { hls ->
+                addAll(
+                    playlistUtils.extractFromHls(
+                        playlistUrl = hls.src,
+                        masterHeaders = headers,
+                        videoHeaders = headers,
+                        videoNameGen = { "${it}p HLS" },
+                        subtitleList = subtitles,
+                    ),
+                )
+            }
+
+            // DASH
+            sources.dash.orEmpty().forEach { dash ->
+                add(
+                    Video(
+                        videoUrl = dash.src,
+                        videoTitle = "default DASH",
+                        preferred = true,
+                        subtitleTracks = subtitles,
+                    ),
+                )
+            }
+
+            // MP4
+            sources.mp4.orEmpty().forEach { mp4 ->
+                add(
+                    Video(
+                        videoUrl = mp4.src,
+                        videoTitle = "MP4",
+                        subtitleTracks = subtitles,
+                    ),
+                )
+            }
+        }
+
+        return videos.toHosterList()
     }
 
     override fun animeDetailsParse(response: Response): SAnime = throw UnsupportedOperationException("Not used")
