@@ -74,6 +74,7 @@ abstract class TvpVod : AnimeHttpSource() {
         // Dummy values in use.
         // As long as ID is correct, website should redirect to address with proper slugs automatically.
         // That eliminates the need for network fetch or storing whole slug.
+        // TODO(lib17): use memo
         val id = firstDigitSequenceRegex.find(anime.url)?.value
         return "$baseUrl/v,1/v,$id"
     }
