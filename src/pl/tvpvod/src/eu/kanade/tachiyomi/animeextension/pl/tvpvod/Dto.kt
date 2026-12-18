@@ -8,12 +8,23 @@ import keiyoushi.utils.tryParse
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 private val formatter = SimpleDateFormat(
     "yyyy-MM-dd'T'HH:mm:ssXXX",
     Locale.ROOT,
 )
+
+private val polishFormatter = SimpleDateFormat(
+    "d MMMM yyyy",
+    Locale.forLanguageTag("pl-PL"),
+)
+
+/** Reformats a date string for display. */
+private val date = { value: String? ->
+    formatter.tryParse(value).let { polishFormatter.format(Date(it)) }
+}
 
 private fun List<ImageData>?.firstUrl(): String? = this?.firstOrNull()?.url?.let {
     if (it.startsWith("//")) "https:$it" else it
@@ -152,12 +163,9 @@ class VodDetails(
         url = id.toString()
         name = title
         date_upload = formatter.tryParse(since)
-        scanlator = listOfNotNull(
-            (till).let { "Emitowane do $it" },
-            "💰".takeIf { payable },
-        ).joinToString(" • ")
+        scanlator = "💰".takeIf { payable }
         preview_url = images.background
-        summary = lead
+        summary = "Emitowany: ${date(since)} – ${date(till)}"
     }
 }
 
@@ -241,7 +249,7 @@ class EpisodeItem(
 //    val externalUid: String? = null,
     val number: Int? = null,
     val title: String,
-    val lead: String? = null,
+//    val lead: String? = null,
 //    val rating: Int? = null,
 //    val type: String,
     val since: String? = null,
@@ -251,7 +259,7 @@ class EpisodeItem(
 //    val hd: Boolean = false,
 //    val uhd: Boolean = false,
     val payable: Boolean = false,
-//    val payableSince: String? = null,
+    val payableSince: String? = null,
     val payableTill: String? = null,
 //    val paymentSchedules: List<PaymentSchedule>?,
 //    val hidden: Boolean = false,
@@ -274,15 +282,15 @@ class EpisodeItem(
         name = title
         episode_number = number?.toFloat() ?: -1f
         date_upload = formatter.tryParse(since)
-        scanlator = when {
-            loginRequired -> "🔒"
-            else -> listOfNotNull(
-                (payableTill ?: till)?.let { "Emitowane do $it" },
-                "💰".takeIf { payable },
-            ).joinToString(" • ")
-        }
+        scanlator = listOfNotNull(
+            "🔒".takeIf { loginRequired },
+            "💰".takeIf { payable },
+        ).joinToString(" • ")
         preview_url = images?.background
-        summary = lead
+        summary = listOfNotNull(
+            "Emitowany: ${date(since)} – ${date(till)}",
+            "Płatny: ${date(payableSince)} – ${date(payableTill)}".takeIf { payable },
+        ).joinToString("\n")
     }
 }
 
@@ -338,8 +346,8 @@ class ImageData(
 
 // //
 
-//@Serializable
-//class Category(
+// @Serializable
+// class Category(
 //    val id: Int,
 //    val externalUid: String? = null,
 //    val name: String,
@@ -350,7 +358,7 @@ class ImageData(
 //    val active: Boolean? = null,
 //    val type: String,
 //    val hideAdvertisementPopup: Boolean? = null
-//)
+// )
 
 @Serializable
 class Genre(
