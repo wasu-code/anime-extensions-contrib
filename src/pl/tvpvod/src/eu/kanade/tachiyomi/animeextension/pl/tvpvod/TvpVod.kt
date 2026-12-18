@@ -63,9 +63,11 @@ abstract class TvpVod : AniSource() {
     private suspend fun fetchAnimeDetails(anime: SAnime) = if ("seasons" in anime.url) {
         client.get("$apiBase/vods/${anime.url}/detail?lang=PL&platform=BROWSER")
             .parseAs<SeasonDetails>()
-            .toSAnime(anime.url) //TODO: pass whole anime and use values as fallbacks
+            .toSAnime(anime)
     } else {
-        client.get("$apiBase/vods/${anime.url}?lang=PL&platform=BROWSER").parseAs<VodDetails>().toSAnime()
+        client.get("$apiBase/vods/${anime.url}?lang=PL&platform=BROWSER")
+            .parseAs<VodDetails>()
+            .toSAnime()
     }
 
     override suspend fun fetchAnimeUpdate(
@@ -111,13 +113,13 @@ abstract class TvpVod : AniSource() {
         anime: SAnime,
         seasons: List<SAnime>,
         fetchDetails: Boolean,
-        fetchSeasons: Boolean
+        fetchSeasons: Boolean,
     ): SAnimeSeasonUpdate {
         val a = if (!fetchDetails) anime else fetchAnimeDetails(anime)
 
         val s = client.get("$apiBase/vods/${anime.url}/seasons?lang=PL&platform=BROWSER")
             .parseAs<SeasonsResponse>() // or as VodResponse
-            .map { it.toSAnime(anime.url) }
+            .map { it.toSAnime(a) }
 
         return SAnimeSeasonUpdate(a, s)
     }

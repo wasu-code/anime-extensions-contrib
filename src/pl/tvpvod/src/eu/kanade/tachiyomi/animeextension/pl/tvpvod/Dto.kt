@@ -52,7 +52,7 @@ class VodItem(
 //    val till: String?,
     val images: Images,
 //    val mainCategory: Category?,
-    val categories: List<Category>? = emptyList(),
+//    val categories: List<Category>? = emptyList(),
     val genres: List<Genre>? = emptyList(),
 //    val tags: List<String>,
 //    val platforms: List<Platform>,
@@ -152,12 +152,10 @@ class VodDetails(
         url = id.toString()
         name = title
         date_upload = formatter.tryParse(since)
-        scanlator = when {
-            else -> listOfNotNull(
-                (till).let { "Emitowane do $it" },
-                "💰".takeIf { payable },
-            ).joinToString(" • ")
-        }
+        scanlator = listOfNotNull(
+            (till).let { "Emitowane do $it" },
+            "💰".takeIf { payable },
+        ).joinToString(" • ")
         preview_url = images.background
         summary = lead
     }
@@ -178,17 +176,25 @@ class SeasonItem(
 ) {
     /**
      * Converts this season item into an [SAnime].
-     * @param idPath URL fragment identifying the entry and its type.
-     * Expected formats:
+     * Preserves the parent anime's metadata.
+     * Expected formats of [SAnime.url]:
      * - `$id`
      * - `serials/$id`
      * - `serials/$id/seasons/$seasonId`
      */
-    fun toSAnime(idPath: String) = SAnime.create().apply {
+    fun toSAnime(anime: SAnime) = SAnime.create().apply {
+        /** URL fragment identifying the entry and its type. */
+        val idPath = anime.url
         url = if ("/seasons/" in idPath) idPath else "$idPath/seasons/$id"
-        title = this@SeasonItem.title
+        title = "${anime.title}: ${this@SeasonItem.title}"
         fetch_type = FetchType.Episodes
         season_number = number.toDouble()
+        // Parent metadata
+        thumbnail_url = anime.thumbnail_url
+        description = anime.description
+        genre = anime.genre
+        status = anime.status
+        background_url = anime.background_url
     }
 }
 
@@ -205,19 +211,25 @@ class SeasonDetails(
 ) {
     /**
      * Converts this season item into an [SAnime].
-     * @param idPath URL fragment identifying the entry and its type.
-     * Expected formats:
+     * Preserves the parent anime's metadata.
+     * Expected formats of [SAnime.url]:
      * - `$id`
      * - `serials/$id`
      * - `serials/$id/seasons/$seasonId`
      */
-    fun toSAnime(idPath: String) = SAnime.create().apply {
+    fun toSAnime(anime: SAnime) = SAnime.create().apply {
+        /** URL fragment identifying the entry and its type. */
+        val idPath = anime.url
         url = if ("/seasons/" in idPath) idPath else "$idPath/seasons/$id"
-        title = this@SeasonDetails.title
+        title = anime.title.ifBlank { this@SeasonDetails.title }
         fetch_type = FetchType.Episodes
         season_number = number.toDouble()
         thumbnail_url = images.cover
         initialized = true
+        // Parent metadata
+        description = anime.description
+        genre = anime.genre
+        status = anime.status
     }
 }
 
@@ -248,7 +260,7 @@ class EpisodeItem(
 //    val showPlayerRecommendations: Boolean? = null,
     val images: Images? = null,
 //    val genres: List<Genre>? = null,
-    val categories: List<Category>? = null,
+//    val categories: List<Category>? = null,
 //    val platforms: List<Platform>? = null,
 //    val displaySchedules: List<DisplaySchedule>? = null,
 //    val webUrl: String,
@@ -326,11 +338,11 @@ class ImageData(
 
 // //
 
-@Serializable
-class Category(
+//@Serializable
+//class Category(
 //    val id: Int,
 //    val externalUid: String? = null,
-    val name: String,
+//    val name: String,
 //    val seoNameSingular: String? = null,
 //    val key: String? = null,
 //    val rank: Int? = null,
@@ -338,7 +350,7 @@ class Category(
 //    val active: Boolean? = null,
 //    val type: String,
 //    val hideAdvertisementPopup: Boolean? = null
-)
+//)
 
 @Serializable
 class Genre(
