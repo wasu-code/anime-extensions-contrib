@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.animeextension.pl.tvpvod
 
 import aniyomi.lib.playlistutils.PlaylistUtils
+import eu.kanade.tachiyomi.animesource.model.AnimeFilter
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import eu.kanade.tachiyomi.animesource.model.AnimesPage
 import eu.kanade.tachiyomi.animesource.model.Hoster
@@ -13,6 +14,7 @@ import keiyoushi.network.get
 import keiyoushi.source.AniSource
 import keiyoushi.source.model.SAnimeSeasonUpdate
 import keiyoushi.source.model.SAnimeUpdate
+import keiyoushi.utils.firstInstance
 import keiyoushi.utils.parseAs
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
@@ -44,8 +46,9 @@ abstract class TvpVod : AniSource() {
         query: String,
         filters: AnimeFilterList,
     ): AnimesPage {
-        // TODO: SERIAL or VOD from filters
-        val target = Type.VOD_SERIAL
+        if (query.isBlank()) throw IllegalArgumentException("Fraza wyszukiwania jest wymagana")
+
+        val target = filters.firstInstance<TypeFilter>().toType()
         val url = "$apiBase/vods/search/$target".toHttpUrl().newBuilder()
             .addQueryParameter("lang", "PL")
             .addQueryParameter("platform", "BROWSER")
@@ -172,6 +175,26 @@ abstract class TvpVod : AniSource() {
         }
 
         return videos.toHosterList()
+    }
+
+    override fun getFilterList(): AnimeFilterList = AnimeFilterList(
+        TypeFilter(),
+    )
+
+    private class TypeFilter :
+        AnimeFilter.Select<String>(
+            "Typ treści",
+            OPTIONS.map { it.first }.toTypedArray(),
+        ) {
+        fun toType() = OPTIONS[state].second
+
+        companion object {
+            private val OPTIONS = arrayOf(
+                "Wszystko" to Type.VOD_SERIAL,
+                "Filmy" to Type.VOD,
+                "Seriale" to Type.SERIAL,
+            )
+        }
     }
 
     // recommendations
