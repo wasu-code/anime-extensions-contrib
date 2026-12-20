@@ -125,6 +125,7 @@ class VodDetails(
 //    val year: Int,
 //    val hd: Boolean,
 //    val showRecommendations: Boolean,
+    val provider: Provider?,
 //    val subtitles: List<Any>,
 //    val audioTracks: List<Any>,
 //    val creditsTime: Int,
@@ -139,6 +140,7 @@ class VodDetails(
             "$id"
         }
         title = this@VodDetails.title
+        author = provider?.name
         genre = this@VodDetails.genres.joinToString { it.name }
         description = listOfNotNull(
             lead.ifBlank { null },
@@ -367,12 +369,12 @@ class Genre(
 //    val platforms: List<Platform>?,
 // )
 
-// @Serializable
-// class Provider(
+ @Serializable
+ class Provider(
 //    val id: Int,
 //    val key: String,
-//    val name: String,
-// )
+    val name: String,
+ )
 
 // @Serializable
 // class Country(
