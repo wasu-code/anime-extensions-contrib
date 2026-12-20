@@ -53,7 +53,6 @@ class SearchResponse(
 @Serializable
 class VodItem(
     val id: Int,
-//    val externalUid: String,
     val title: String,
     val lead: String?,
 //    val rating: Int,
@@ -69,7 +68,6 @@ class VodItem(
 //    val platforms: List<Platform>,
 //    val displaySchedules: List<DisplaySchedule>,
 //    val webUrl: String,
-//    val showPlayerRecommendations: Boolean,
 //    val hidden: Boolean,
 //    val payable: Boolean?,
 //    val year: Int?,
@@ -98,9 +96,8 @@ class VodItem(
 
 @Serializable
 class VodDetails(
-//    @SerialName("type_") val typeUnderscored: String,
+//    @SerialName("type_") val typeUnderscored: Type,
     val id: Int,
-//    val externalUid: String,
     val title: String,
     val lead: String,
     val description: String,
@@ -112,6 +109,7 @@ class VodDetails(
     val till: String,
     val images: Images,
 //    val mainCategory: Category,
+//    val categories
     val genres: List<Genre>,
 //    val tags: List<>,
 //    val platforms: List<Platform>,
@@ -119,24 +117,18 @@ class VodDetails(
 //    val webUrl: String,
     val trailer: Boolean,
 //    val titleImages: Images?,
-//    val externalLink: Map<String, Any>?, // empty object
-//    val showPlayerRecommendations: Boolean,
 //    val artworks: Images?,
     val payable: Boolean,
+//    val payableSince: String?,
 //    val paymentSchedules: List<PaymentSchedule>,
+//    val duration: Int, // movie duration in seconds
 //    val year: Int,
-//    val ratingEmbedded: Boolean,
 //    val hd: Boolean,
 //    val showRecommendations: Boolean,
-//    val provider: Provider?,
-//    val gallery: Map<String, Any>?, // empty object
 //    val subtitles: List<Any>,
 //    val audioTracks: List<Any>,
-//    val countries: List<Country>,
+//    val creditsTime: Int,
 //    val websiteId: String,
-//    val showSeasonNumber: Boolean,
-//    val showEpisodeNumber: Boolean,
-//    val sortType: String,
 //    val slug: String,
 ) {
     fun toSAnime() = SAnime.create().apply {
@@ -174,7 +166,6 @@ typealias SeasonsResponse = List<SeasonItem>
 @Serializable
 class SeasonItem(
     val id: Int,
-//    val externalUid: String? = null,
     val title: String,
 //    val type: String,
 //    val payable: Boolean = false,
@@ -209,7 +200,6 @@ class SeasonItem(
 @Serializable
 class SeasonDetails(
     val id: Int,
-//    val externalUid: String? = null,
     val title: String,
 //    val type: String,
     val images: Images,
@@ -246,7 +236,6 @@ typealias EpisodesResponse = List<EpisodeItem>
 @Serializable
 class EpisodeItem(
     val id: Int,
-//    val externalUid: String? = null,
     val number: Int? = null,
     val title: String,
 //    val lead: String? = null,
@@ -263,9 +252,7 @@ class EpisodeItem(
     val payableTill: String? = null,
 //    val paymentSchedules: List<PaymentSchedule>?,
 //    val hidden: Boolean = false,
-//    val ratingEmbedded: Boolean? = null,
 //    val showRecommendations: Boolean? = null,
-//    val showPlayerRecommendations: Boolean? = null,
     val images: Images? = null,
 //    val genres: List<Genre>? = null,
 //    val categories: List<Category>? = null,
