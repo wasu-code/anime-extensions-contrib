@@ -424,3 +424,5 @@ class Section(
 class Element(
     val item: VodItem,
 )
+
+typealias RecommendationsResponse = Section

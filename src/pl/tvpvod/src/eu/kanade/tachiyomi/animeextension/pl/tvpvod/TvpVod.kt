@@ -12,6 +12,7 @@ import eu.kanade.tachiyomi.animesource.model.Video
 import keiyoushi.annotation.Source
 import keiyoushi.network.get
 import keiyoushi.source.AniSource
+import keiyoushi.source.model.Related
 import keiyoushi.source.model.SAnimeSeasonUpdate
 import keiyoushi.source.model.SAnimeUpdate
 import keiyoushi.utils.firstInstance
@@ -21,6 +22,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 @Source
 abstract class TvpVod : AniSource() {
     override val supportsLatest = false
+    override val hasRelatedAnime = true
     private val apiBase = "$baseUrl/api/products"
     private val playlistUtils by lazy { PlaylistUtils(client, headers) }
     private val firstDigitSequenceRegex = Regex("""\d+""")
@@ -260,7 +262,15 @@ abstract class TvpVod : AniSource() {
         }
     }
 
-    // recommendations
-    //    $apiBase/vods/273839/sections?lang=PL&platform=BROWSER
-    //    $apiBase/sections/399848/recommendations
+    override suspend fun fetchRelatedAnime(anime: SAnime): List<Related> {
+        val id = firstDigitSequenceRegex.find(anime.url)?.value
+        val recommendationsSection = client.get("$apiBase/sections/399848/recommendations?contextId=$id&lang=PL&platform=BROWSER")
+            .parseAs<RecommendationsResponse>()
+
+        val items = recommendationsSection
+            .elements
+            .map { it.item.toSAnime() }
+
+        return listOf(Related(recommendationsSection.title, items))
+    }
 }
