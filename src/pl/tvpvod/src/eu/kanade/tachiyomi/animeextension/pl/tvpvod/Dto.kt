@@ -167,7 +167,6 @@ class VodDetails(
         url = id.toString()
         name = title
         date_upload = formatter.tryParse(since)
-        scanlator = "💰".takeIf { payable }
         preview_url = images.background
         summary = "Emitowany: ${date(since)} – ${date(till)}"
     }
@@ -281,10 +280,6 @@ class EpisodeItem(
         name = title
         episode_number = number?.toFloat() ?: -1f
         date_upload = formatter.tryParse(since)
-        scanlator = listOfNotNull(
-            "🔒".takeIf { loginRequired },
-            "💰".takeIf { payable },
-        ).joinToString(" • ")
         preview_url = images?.background
         summary = listOfNotNull(
             "Emitowany: ${date(since)} – ${date(till)}",
