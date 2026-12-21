@@ -45,7 +45,17 @@ enum class Type {
 }
 
 @Serializable
+class Meta(
+    val totalCount: Int,
+    val firstResult: Int,
+    val maxResults: Int,
+) {
+    val hasNextPage: Boolean = firstResult + maxResults < totalCount
+}
+
+@Serializable
 class SearchResponse(
+    val meta: Meta,
     val items: List<VodItem>,
 )
 
@@ -369,12 +379,12 @@ class Genre(
 //    val platforms: List<Platform>?,
 // )
 
- @Serializable
- class Provider(
+@Serializable
+class Provider(
 //    val id: Int,
 //    val key: String,
     val name: String,
- )
+)
 
 // @Serializable
 // class Country(

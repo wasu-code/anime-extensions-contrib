@@ -41,26 +41,66 @@ abstract class TvpVod : AniSource() {
         return AnimesPage(items, false)
     }
 
+    private suspend fun getListing(page: Int, filters: AnimeFilterList): AnimesPage {
+        val offset = (page - 1) * 100
+
+        val type = filters.firstInstance<TypeFilter>().value
+        val mainCategoryId: String? = when (type) {
+            Type.VOD -> "136"
+            Type.SERIAL -> "18"
+            else -> null
+        }
+        val sort = filters.firstInstance<SortFilter>()
+
+        val url = "$apiBase/vods".toHttpUrl().newBuilder()
+            .addQueryParameter("firstResult", offset.toString())
+            .addQueryParameter("maxResults", "100")
+            .addQueryParameter("lang", "PL")
+            .addQueryParameter("platform", "BROWSER")
+            .addQueryParameter("sort", sort.value)
+            .addQueryParameter("order", sort.order)
+            .apply {
+                mainCategoryId?.let {
+                    addQueryParameter("mainCategoryId[]", it)
+                }
+            }
+            .build()
+
+        val res = client.get(url)
+            .parseAs<SearchResponse>()
+
+        val items = res
+            .items
+            .map(VodItem::toSAnime)
+
+        return AnimesPage(items, res.meta.hasNextPage)
+    }
+
     override suspend fun getSearchAnime(
         page: Int,
         query: String,
         filters: AnimeFilterList,
     ): AnimesPage {
-        if (query.isBlank()) throw IllegalArgumentException("Fraza wyszukiwania jest wymagana")
+        if (query.isBlank()) return getListing(page, filters)
 
-        val target = filters.firstInstance<TypeFilter>().toType()
+        val offset = (page - 1) * 100
+
+        val target = filters.firstInstance<TypeFilter>().value
         val url = "$apiBase/vods/search/$target".toHttpUrl().newBuilder()
-            .addQueryParameter("lang", "PL")
+            .addQueryParameter("firstResult", offset.toString())
+            .addQueryParameter("maxResults", "100")
             .addQueryParameter("platform", "BROWSER")
             .addQueryParameter("keyword", query)
             .build()
 
-        val items = client.get(url)
+        val res = client.get(url)
             .parseAs<SearchResponse>()
+
+        val items = res
             .items
             .map(VodItem::toSAnime)
 
-        return AnimesPage(items, false)
+        return AnimesPage(items, res.meta.hasNextPage)
     }
 
     private suspend fun fetchAnimeDetails(anime: SAnime) = if ("seasons" in anime.url) {
@@ -179,6 +219,7 @@ abstract class TvpVod : AniSource() {
 
     override fun getFilterList(): AnimeFilterList = AnimeFilterList(
         TypeFilter(),
+        SortFilter(),
     )
 
     private class TypeFilter :
@@ -186,13 +227,35 @@ abstract class TvpVod : AniSource() {
             "Typ treści",
             OPTIONS.map { it.first }.toTypedArray(),
         ) {
-        fun toType() = OPTIONS[state].second
+        val value: Type
+            get() = OPTIONS[state].second
 
         companion object {
             private val OPTIONS = arrayOf(
                 "Wszystko" to Type.VOD_SERIAL,
                 "Filmy" to Type.VOD,
                 "Seriale" to Type.SERIAL,
+            )
+        }
+    }
+
+    private class SortFilter :
+        AnimeFilter.Sort(
+            "Sortuj",
+            OPTIONS.map { it.first }.toTypedArray(),
+            Selection(0, false),
+        ) {
+        val value: String
+            get() = OPTIONS[state?.index ?: 0].second
+
+        val order: String
+            get() = if (state?.ascending ?: false) "asc" else "desc"
+
+        companion object {
+            private val OPTIONS = arrayOf(
+                "Data dodania" to "createdAt",
+                "Rok produkcji" to "year",
+                "Alfabetycznie" to "title",
             )
         }
     }
